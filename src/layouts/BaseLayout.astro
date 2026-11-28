@@ -10,7 +10,7 @@ interface Props {
 }
 
 const {
-  title = 'Vicanso — Native Rust Apps & Network Infrastructure',
+  title = 'Vicanso - Native Rust Apps and Network Infrastructure',
   description = 'Indie Craft Studio by Vicanso: Zedis, CyberAPI, Zniff, Pingap, charts-rs, diving-rs, httpstat.',
   ogImage = '/icons/avatar.png',
 } = Astro.props;
@@ -20,7 +20,7 @@ const {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/icons/avatar.png" />
@@ -29,24 +29,32 @@ const {
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f4f7" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <meta name="theme-color" content="#0b0d10" />
 
-    <!-- Zero-flash theme & language initialization -->
+    <!-- Zero-flash theme, theme-color meta, & language initialization -->
     <script is:inline>
       (function () {
         document.documentElement.classList.add('js');
         try {
           const savedTheme = localStorage.getItem('vicanso-theme');
           const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
-          if (savedTheme === 'light' || (!savedTheme && prefersLight)) {
+          const isLight = savedTheme === 'light' || (!savedTheme && prefersLight);
+          if (isLight) {
             document.documentElement.classList.add('light');
           }
+          const color = isLight ? '#f2f4f7' : '#0b0d10';
+          document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+            m.setAttribute('content', color);
+          });
+
           const savedLang = localStorage.getItem('vicanso-lang');
           const browserLang = navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
           const lang = savedLang === 'zh' || savedLang === 'en' ? savedLang : browserLang;
@@ -58,14 +66,7 @@ const {
       })();
     </script>
   </head>
-  <body class="min-h-screen flex flex-col relative selection:bg-orange-500/20 selection:text-orange-400">
-    <!-- Ambient canvas lighting & tech mesh -->
-    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      <div class="aurora"><span></span><span></span><span></span></div>
-      <div class="tech-mesh absolute inset-0"></div>
-      <div class="grain absolute inset-0"></div>
-    </div>
-
+  <body class="min-h-dvh flex flex-col">
     <slot />
 
     <script
@@ -77,6 +78,14 @@ const {
     >
       window.__VICANSO_I18N__ = uiStrings;
       window.__VICANSO_INITIAL_STATS__ = initialStats;
+
+      function syncThemeColorMeta() {
+        const isLight = document.documentElement.classList.contains('light');
+        const color = isLight ? '#f2f4f7' : '#0b0d10';
+        document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
+          m.setAttribute('content', color);
+        });
+      }
 
       function applyLang(lang) {
         const dict = window.__VICANSO_I18N__?.[lang] || window.__VICANSO_I18N__.en;
@@ -95,8 +104,10 @@ const {
 
         const langBtn = document.getElementById('lang-toggle');
         if (langBtn) {
-          langBtn.textContent = lang === 'zh' ? 'EN' : '中';
+          langBtn.textContent = lang === 'zh' ? 'EN' : '中文';
         }
+
+        window.dispatchEvent(new CustomEvent('vicanso:lang-changed', { detail: lang }));
       }
 
       function formatStars(count) {
@@ -135,14 +146,23 @@ const {
       }
 
       const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
       function initMotion() {
-        // Scroll reveal
-        const revealEls = document.querySelectorAll('[data-reveal]');
+        const revealEls = [...document.querySelectorAll('[data-reveal]')];
         if (reduceMotion || !('IntersectionObserver' in window)) {
           revealEls.forEach((el) => el.classList.add('is-visible'));
         } else {
+          const revealVisibleNow = () => {
+            const h = window.innerHeight || 900;
+            revealEls.forEach((el) => {
+              if (el.classList.contains('is-visible')) return;
+              const r = el.getBoundingClientRect();
+              if (r.top < h * 0.98 && r.bottom > -40) {
+                el.classList.add('is-visible');
+              }
+            });
+          };
+
           const io = new IntersectionObserver(
             (entries) => {
               entries.forEach((entry) => {
@@ -152,78 +172,53 @@ const {
                 }
               });
             },
-            { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
+            { rootMargin: '0px 0px -4% 0px', threshold: 0.04 }
           );
           revealEls.forEach((el) => io.observe(el));
+          requestAnimationFrame(revealVisibleNow);
+          window.addEventListener('scroll', revealVisibleNow, { passive: true });
         }
 
-        // Count-up numbers
+        // One-shot count-up numbers (transform/text only, respects reduced motion)
         const countEls = document.querySelectorAll('[data-count]');
         const runCount = (el) => {
+          if (el.dataset.counted === '1') return;
           const target = Number(el.getAttribute('data-count')) || 0;
           const fmt = el.getAttribute('data-count-format');
           const suffix = el.getAttribute('data-count-suffix') || '';
           const render = (v) => (fmt === 'stars' ? formatStars(Math.round(v)) : String(Math.round(v))) + suffix;
           el.dataset.counted = '1';
-          if (reduceMotion) { el.textContent = render(target); return; }
+          if (reduceMotion) {
+            el.textContent = render(target);
+            return;
+          }
           const start = performance.now();
-          const dur = 1600;
+          const dur = 900;
           const tick = (now) => {
             const p = Math.min(1, (now - start) / dur);
-            const eased = 1 - Math.pow(1 - p, 4);
+            const eased = 1 - Math.pow(1 - p, 3);
             el.textContent = render(target * eased);
             if (p < 1) requestAnimationFrame(tick);
             else el.textContent = render(Number(el.getAttribute('data-count')) || target);
           };
           requestAnimationFrame(tick);
         };
+
         if ('IntersectionObserver' in window) {
-          const cio = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-              if (entry.isIntersecting) { runCount(entry.target); cio.unobserve(entry.target); }
-            });
-          }, { threshold: 0.4 });
+          const cio = new IntersectionObserver(
+            (entries) => {
+              entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                  runCount(entry.target);
+                  cio.unobserve(entry.target);
+                }
+              });
+            },
+            { threshold: 0.25 }
+          );
           countEls.forEach((el) => cio.observe(el));
         } else {
           countEls.forEach(runCount);
-        }
-
-        if (reduceMotion || !finePointer) return;
-
-        // Card spotlight + subtle 3D tilt
-        document.querySelectorAll('.surface-card').forEach((card) => {
-          const tilt = !card.hasAttribute('data-no-tilt');
-          card.addEventListener('pointermove', (e) => {
-            const r = card.getBoundingClientRect();
-            const x = e.clientX - r.left;
-            const y = e.clientY - r.top;
-            card.style.setProperty('--mx', x + 'px');
-            card.style.setProperty('--my', y + 'px');
-            if (tilt) {
-              const max = r.width > 700 ? 1.2 : 2.5;
-              card.style.setProperty('--ry', ((x / r.width - 0.5) * max * 2).toFixed(2) + 'deg');
-              card.style.setProperty('--rx', (-(y / r.height - 0.5) * max * 2).toFixed(2) + 'deg');
-            }
-          });
-          card.addEventListener('pointerleave', () => {
-            card.style.setProperty('--rx', '0deg');
-            card.style.setProperty('--ry', '0deg');
-          });
-        });
-
-        // Hero collage parallax
-        const collage = document.querySelector('.collage');
-        if (collage) {
-          let raf = 0;
-          window.addEventListener('pointermove', (e) => {
-            cancelAnimationFrame(raf);
-            raf = requestAnimationFrame(() => {
-              const px = (e.clientX / window.innerWidth - 0.5) * 2;
-              const py = (e.clientY / window.innerHeight - 0.5) * 2;
-              collage.style.setProperty('--px', px.toFixed(3));
-              collage.style.setProperty('--py', py.toFixed(3));
-            });
-          });
         }
       }
 
@@ -231,6 +226,7 @@ const {
         initMotion();
         const currentLang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
         applyLang(currentLang);
+        syncThemeColorMeta();
 
         const langBtn = document.getElementById('lang-toggle');
         if (langBtn) {
@@ -252,6 +248,7 @@ const {
               sun.classList.toggle('hidden', !isLight);
               moon.classList.toggle('hidden', isLight);
             }
+            syncThemeColorMeta();
           };
           syncThemeIcon();
           themeBtn.addEventListener('click', () => {
@@ -283,16 +280,16 @@ const {
               const copyIcon = btn.querySelector('.copy-icon');
               const checkIcon = btn.querySelector('.check-icon');
               const lang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
-              const copiedText = window.__VICANSO_I18N__?.[lang]?.btnCopied || 'Copied!';
+              const copiedText = window.__VICANSO_I18N__?.[lang]?.btnCopied || 'Copied';
               const copyText = window.__VICANSO_I18N__?.[lang]?.btnCopy || 'Copy';
 
-              btn.classList.add('text-emerald-400', 'border-emerald-500/50');
+              btn.style.color = 'var(--accent-text)';
               if (label) label.textContent = copiedText;
               if (copyIcon) copyIcon.classList.add('hidden');
               if (checkIcon) checkIcon.classList.remove('hidden');
 
               setTimeout(() => {
-                btn.classList.remove('text-emerald-400', 'border-emerald-500/50');
+                btn.style.color = '';
                 if (label) label.textContent = copyText;
                 if (copyIcon) copyIcon.classList.remove('hidden');
                 if (checkIcon) checkIcon.classList.add('hidden');
@@ -301,7 +298,7 @@ const {
           });
         });
 
-        // Fetch fresh stats from Cloudflare Pages Function (1h edge cached)
+        // Fetch fresh stats from Cloudflare Worker (1h edge cached)
         fetch('/api/github-stats')
           .then((res) => (res.ok ? res.json() : null))
           .then((data) => {

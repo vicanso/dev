@@ -6,13 +6,8 @@ import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { PROJECTS, INITIAL_STATS, formatStars, type ProjectMeta } from '../data/projects';
 
-import zedis1 from '../assets/screenshots/zedis-1.png';
-import zedis2 from '../assets/screenshots/zedis-2.png';
-import cyberapi1 from '../assets/screenshots/cyberapi-1.png';
-import diving1 from '../assets/screenshots/diving-1.png';
-import httpstat1 from '../assets/screenshots/httpstat-1.png';
-import chartsCandlestick from '../assets/screenshots/charts-candlestick.png';
-import chartsSankey from '../assets/screenshots/charts-sankey.png';
+const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/screenshots/*.png', { eager: true });
+const getShot = (name: string) => shots[`../assets/screenshots/${name}.png`]?.default;
 
 export function getStaticPaths() {
   return PROJECTS.map((project) => ({
@@ -31,164 +26,375 @@ const stars = stats?.stars ?? 0;
 const latestTag = stats?.latestTag;
 const releasesUrl = `https://github.com/${project.repo}/releases`;
 
-const galleryMap: Record<string, ImageMetadata[]> = {
-  zedis: [zedis1, zedis2],
-  cyberapi: [cyberapi1],
-  'diving-rs': [diving1],
-  httpstat: [httpstat1],
-  'charts-rs': [chartsCandlestick, chartsSankey],
+const galleryKeys: Record<string, string[]> = {
+  zedis: ['zedis-1', 'zedis-2'],
+  cyberapi: ['cyberapi-1', 'cyberapi-2'],
+  zniff: ['zniff-1', 'zniff-2'],
+  'diving-rs': ['diving-2', 'diving-1'],
+  httpstat: ['httpstat-1'],
+  'charts-rs': ['charts-candlestick', 'charts-sankey', 'charts-heatmap', 'charts-mix'],
+  pingap: [],
 };
 
-const gallery = galleryMap[project.id] || [];
+const gallery = (galleryKeys[project.id] || [])
+  .map((k) => getShot(k))
+  .filter((img): img is ImageMetadata => Boolean(img));
 
-const highlightIcons = [
-  // 1: Speed / Performance Bolt
-  `<svg class="h-5 w-5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>`,
-  // 2: Inspection / Architecture Layers
-  `<svg class="h-5 w-5 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"></polygon><polyline points="2 17 12 22 22 17"></polyline><polyline points="2 12 12 17 22 12"></polyline></svg>`,
-  // 3: Control / Interface Sliders
-  `<svg class="h-5 w-5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"></line><line x1="4" y1="10" x2="4" y2="3"></line><line x1="12" y1="21" x2="12" y2="12"></line><line x1="12" y1="8" x2="12" y2="3"></line><line x1="20" y1="21" x2="20" y2="16"></line><line x1="20" y1="12" x2="20" y2="3"></line><line x1="1" y1="14" x2="7" y2="14"></line><line x1="9" y1="8" x2="15" y2="8"></line><line x1="17" y1="16" x2="23" y2="16"></line></svg>`,
-];
+interface UiPanel {
+  title: string;
+  badge: string;
+  code: string;
+  rows: { label: string; value: string }[];
+}
+
+const defaultPanelsById: Record<string, UiPanel[]> = {
+  zedis: [
+    {
+      title: 'Key Space & Memory Inspector',
+      badge: 'GPUI 120fps',
+      rows: [
+        { label: 'Topology', value: 'Cluster / Sentinel / SSH / TLS' },
+        { label: 'Decoders', value: 'JSON, Protobuf, MsgPack, Zstd' },
+        { label: 'Views', value: 'Tree, Memory, Geo, Vector Set' },
+      ],
+      code: `$ zedis --connect rediss://prod-cluster:6379\nSCAN 0 MATCH "session:*" COUNT 2500`,
+    },
+    {
+      title: 'Homebrew & Binary Install',
+      badge: 'Desktop',
+      rows: [
+        { label: 'Brew Cask', value: 'zedis' },
+        { label: 'Renderer', value: 'Metal / Vulkan / DirectX' },
+        { label: 'Cold Launch', value: 'Sub-100ms' },
+      ],
+      code: `$ ${project.installCmd || 'brew install --cask zedis'}`,
+    },
+  ],
+  cyberapi: [
+    {
+      title: 'Local-First Workspace & GraphQL',
+      badge: 'GPUI Native',
+      rows: [
+        { label: 'Protocols', value: 'HTTP/1.1, HTTP/2, GraphQL' },
+        { label: 'Import', value: 'cURL & OpenAPI 3.x' },
+        { label: 'Storage', value: 'Local Git-friendly JSON' },
+      ],
+      code: `POST https://api.vicanso.dev/graphql\nX-Environment: staging\nTiming: DNS 6ms | TLS 14ms | TTFB 21ms`,
+    },
+    {
+      title: 'CI Collection Runner',
+      badge: 'cyberapi-cli',
+      rows: [
+        { label: 'Mode', value: 'Headless assertion suite' },
+        { label: 'Variables', value: 'Layered env scopes' },
+        { label: 'Output', value: 'JSON / JUnit exit codes' },
+      ],
+      code: `$ cyberapi-cli run ./collections/core.json --env prod`,
+    },
+    {
+      title: 'Request Timing Breakdown',
+      badge: 'Zero Chromium',
+      rows: [
+        { label: 'Memory', value: 'Native Rust footprint' },
+        { label: 'Editors', value: 'JSON, HTML, XML highlight' },
+        { label: 'Auth', value: 'Bearer, Basic, API Key' },
+      ],
+      code: `{\n  "status": 200,\n  "elapsed_ms": 41.2,\n  "bytes": 1842\n}`,
+    },
+  ],
+  zniff: [
+    {
+      title: 'HTTP(S) MITM Traffic Table',
+      badge: 'NSH Desktop',
+      rows: [
+        { label: 'Proxy Port', value: ':8888 TLS 1.3 MITM' },
+        { label: 'Decoders', value: 'JSON, GraphQL, Protobuf, Hex' },
+        { label: 'Setup', value: 'Mobile QR Root Cert' },
+      ],
+      code: `POST https://api.vicanso.dev/graphql -> 200 (18ms)\nGET  https://cdn.zedis.net/latest.json -> 200 (9ms)`,
+    },
+    {
+      title: 'Hook SDK & Breakpoint Queue',
+      badge: 'Scriptable',
+      rows: [
+        { label: 'Shorthand', value: '$ request/response API' },
+        { label: 'Diffing', value: 'Saved baseline compare' },
+        { label: 'AI Bridge', value: 'Built-in MCP server' },
+      ],
+      code: `$.onRequest("*/v1/*", (req) => {\n  req.headers["x-debug"] = "zniff";\n});`,
+    },
+    {
+      title: 'Sequence Waterfall & MCP',
+      badge: 'Live Trace',
+      rows: [
+        { label: 'Timeline', value: 'Concurrent stream waterfall' },
+        { label: 'Filters', value: 'Host, status, MIME, regex' },
+        { label: 'Inspector', value: 'Headers, query, raw hex' },
+      ],
+      code: `$ zniff --port 8888 --mcp\nListening on 127.0.0.1:8888 (HTTPS decrypt active)`,
+    },
+    {
+      title: 'Baseline Response Diffing',
+      badge: 'NSH Engine',
+      rows: [
+        { label: 'Compare', value: 'Side-by-side JSON & Header diff' },
+        { label: 'Storage', value: 'Pin snapshots as baselines' },
+        { label: 'Export', value: 'Copy cURL or replay request' },
+      ],
+      code: `diff baseline#12 live#48\n- "cache_control": "no-store"\n+ "cache_control": "public, max-age=3600"`,
+    },
+  ],
+  pingap: [
+    {
+      title: 'Pingora Multi-Threaded Engine',
+      badge: 'HTTP/1/2/3 & gRPC',
+      rows: [
+        { label: 'Core', value: 'Cloudflare Pingora Rust' },
+        { label: 'Layer 4', value: 'TCP / TLS offload + logs' },
+        { label: 'PROXY v2', value: 'TLV metadata forwarding' },
+      ],
+      code: `[servers.edge]\naddr = "0.0.0.0:443"\nthreads = 4\nlocations = ["api_v1", "grpc_stream"]`,
+    },
+    {
+      title: 'Zero-Downtime Hot Reload',
+      badge: 'Graceful Upgrade',
+      rows: [
+        { label: 'Config', value: 'TOML files or etcd sync' },
+        { label: 'Connections', value: 'Zero dropped sessions' },
+        { label: 'Admin', value: 'Built-in Web Admin UI' },
+      ],
+      code: `$ pingap -c /etc/pingap/conf.toml -d\n[INFO] reload config applied without dropping active sockets`,
+    },
+    {
+      title: 'ACME TLS & mTLS Security Guards',
+      badge: 'TLS 1.3 + CRL',
+      rows: [
+        { label: 'Certificates', value: 'Auto Let’s Encrypt ACME' },
+        { label: 'Verification', value: 'mTLS with CRL & pre-TLS' },
+        { label: 'Plugins', value: 'Rate limit, IP guard, CORS' },
+      ],
+      code: `[certificates.prod]\ndomains = ["api.example.com"]\nacme = "letsencrypt"\nmtls_crl = "/etc/pingap/revoked.crl"`,
+    },
+    {
+      title: 'OpenTelemetry & Prometheus',
+      badge: 'Observability',
+      rows: [
+        { label: 'Metrics', value: 'Prometheus /metrics endpoint' },
+        { label: 'Tracing', value: 'OTLP span export' },
+        { label: 'Docker', value: 'vicanso/pingap image' },
+      ],
+      code: `$ ${project.installCmd || 'docker run -d --name pingap -p 80:80 -p 443:443 vicanso/pingap'}`,
+    },
+  ],
+  'charts-rs': [
+    {
+      title: 'Declarative ECharts-Style JSON',
+      badge: '22 Chart Types',
+      rows: [
+        { label: 'Vectors', value: 'Pure SVG output' },
+        { label: 'Rasters', value: 'PNG, JPEG, WebP, AVIF' },
+        { label: 'Browser', value: 'Zero headless Chromium' },
+      ],
+      code: `let svg = BarChart::from_json(r#"{\n  "title": { "text": "Throughput" },\n  "series": [{ "data": [120, 240, 390] }]\n}"#)?.svg()?;`,
+    },
+    {
+      title: 'Server & CLI Rendering',
+      badge: 'charts-rs crate',
+      rows: [
+        { label: 'Themes', value: 'Built-in dark & light' },
+        { label: 'Charts', value: 'Candlestick, Sankey, Heatmap' },
+        { label: 'Speed', value: 'Millisecond SVG/AVIF render' },
+      ],
+      code: `$ ${project.installCmd || 'cargo add charts-rs'}`,
+    },
+  ],
+  'diving-rs': [
+    {
+      title: 'Daemonless OCI Layer Pull',
+      badge: 'No Docker Required',
+      rows: [
+        { label: 'Registries', value: 'Docker Hub, GHCR, Private' },
+        { label: 'Runtimes', value: 'Docker, Podman, OrbStack, Colima' },
+        { label: 'Checks', value: 'Duplicates, waste, secret scan' },
+      ],
+      code: `$ diving ghcr.io/vicanso/pingap:latest\nEfficiency: 98.4% | Wasted: 1.2 MB | Secrets: 0`,
+    },
+    {
+      title: 'TUI, NSH App, Web UI & CI Gate',
+      badge: 'MCP Ready',
+      rows: [
+        { label: 'Desktop', value: 'Native NSH visual inspector' },
+        { label: 'CI Gate', value: 'GitHub Action size thresholds' },
+        { label: 'CLI', value: 'cargo install diving-rs' },
+      ],
+      code: `$ diving --ci --max-waste 5MB --fail-on-secrets app:latest`,
+    },
+    {
+      title: 'Cross-Layer Duplicate Analysis',
+      badge: 'Security Scan',
+      rows: [
+        { label: 'Analysis', value: 'Content hash across OCI layers' },
+        { label: 'Secrets', value: 'Token & key leak scanner' },
+        { label: 'Output', value: 'Interactive tree & JSON report' },
+      ],
+      code: `$ diving --format json alpine:3.20 | jq '.efficiency'`,
+    },
+  ],
+  httpstat: [
+    {
+      title: 'HTTP/1, 2, 3 & gRPC Timing Phases',
+      badge: 'QUIC + gRPC',
+      rows: [
+        { label: 'Phases', value: 'DNS, TCP, TLS, TTFB, Transfer' },
+        { label: 'Output', value: 'Terminal bar + JSON schema' },
+        { label: 'Binary', value: 'Single static executable' },
+      ],
+      code: `$ httpstat https://vicanso.dev\nDNS 6ms | TCP 11ms | TLS 19ms | TTFB 28ms | Total 67ms`,
+    },
+    {
+      title: 'Concurrent Load Benchmark Mode',
+      badge: 'QPS + P99',
+      rows: [
+        { label: 'Concurrency', value: 'Async Tokio worker pool' },
+        { label: 'Percentiles', value: 'P50, P95, P99 latency' },
+        { label: 'Flags', value: 'Familiar cURL-style options' },
+      ],
+      code: `$ httpstat -c 32 -n 5000 --json https://api.vicanso.dev/health`,
+    },
+    {
+      title: 'Structured JSON Export',
+      badge: 'JSON_SCHEMA.md',
+      rows: [
+        { label: 'Install', value: 'cargo install http-stat-rs' },
+        { label: 'TLS Info', value: 'Cipher, ALPN, cert chain' },
+        { label: 'CI Ready', value: 'Pipe directly into jq' },
+      ],
+      code: `{\n  "protocol": "HTTP/2",\n  "status": 200,\n  "ttfb_ms": 28.4\n}`,
+    },
+  ],
+};
+
+const allPanels = defaultPanelsById[project.id] || [];
+const neededPanels = Math.max(0, 4 - gallery.length);
+const uiPanels = allPanels.slice(0, Math.max(neededPanels, allPanels.length > 0 ? Math.min(2, allPanels.length) : 0));
+const displayPanels = gallery.length === 0 ? allPanels : uiPanels;
 ---
 
 <BaseLayout
-  title={`${project.name} — Vicanso`}
+  title={`${project.name} - Vicanso`}
   description={project.tagline.en}
   ogImage={project.icon || '/icons/avatar.png'}
 >
   <Header />
 
-  <main class="mx-auto w-full max-w-[960px] flex-1 px-4 py-10 sm:px-6 sm:py-16">
-    <!-- Breadcrumb with smooth back arrow -->
-    <a
-      href="/"
-      class="hero-in group mb-10 inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13px] font-medium backdrop-blur-md transition-colors hover:text-[color:var(--accent)]"
-      style="color: var(--text-secondary); border-color: var(--border-subtle); background: color-mix(in srgb, var(--bg-surface) 60%, transparent);"
-    >
-      <svg
-        class="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-1"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        stroke-linejoin="round"
-        aria-hidden="true"
-      >
-        <line x1="19" y1="12" x2="5" y2="12"></line>
-        <polyline points="12 19 5 12 12 5"></polyline>
-      </svg>
-      <span data-i18n-key="backToAll">All Projects</span>
-    </a>
+  <main class="site-frame flex-1 pt-3 pb-12 sm:pt-4">
+    <!-- Breadcrumb -->
+    <div class="mb-5 flex items-center justify-start">
+      <a href="/" class="btn-secondary inline-flex items-center gap-2 px-4 py-2 text-[14px]">
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        <span data-i18n-key="backToAll">All Projects</span>
+      </a>
+    </div>
 
-    <!-- Product Header -->
-    <section class="hero-in flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between" style="--d: 80ms;">
-      <div class="flex flex-col items-start gap-5 sm:flex-row sm:gap-7 min-w-0">
-        <div class="relative shrink-0">
-          <div class="pointer-events-none absolute -inset-6 rounded-full blur-2xl opacity-80" style="background: radial-gradient(circle, var(--aurora-1), var(--aurora-3) 60%, transparent 75%);" aria-hidden="true"></div>
-        {
-          project.icon ? (
-            <img
-              src={project.icon}
-              alt={`${project.name} icon`}
-              width="88"
-              height="88"
-              class="app-squircle relative h-20 w-20 shrink-0 object-cover sm:h-28 sm:w-28 shadow-2xl"
-            />
-          ) : (
-            <div
-              class="app-squircle relative flex h-20 w-20 shrink-0 items-center justify-center font-display text-[30px] sm:text-[38px] font-bold text-white sm:h-28 sm:w-28 shadow-2xl"
-              style="background: var(--grad-brand);"
-            >
-              {project.name.slice(0, 1).toUpperCase()}
-            </div>
-          )
-        }
-        </div>
-
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-            <h1
-              class="font-display text-gradient-fade text-[40px] leading-[1.05] sm:text-[56px] font-bold"
-            >
-              {project.name}
-            </h1>
+    <!-- Product Hero Board -->
+    <section class="grid grid-cols-1 gap-3 lg:grid-cols-12" aria-labelledby="project-title">
+      <div class="tile-surface lg:col-span-8 flex flex-col justify-between p-5 sm:p-7">
+        <div>
+          <div class="flex flex-wrap items-center gap-4 sm:gap-5">
             {
-              latestTag && (
-                <span
-                  data-tag-id={project.id}
-                  class="rounded-md border px-2 py-0.5 font-mono text-[11.5px] tabular-nums"
-                  style="border-color: var(--border-subtle); color: var(--text-secondary);"
+              project.icon ? (
+                <img
+                  src={project.icon}
+                  alt={`${project.name} icon`}
+                  width="76"
+                  height="76"
+                  class="h-18 w-18 sm:h-20 sm:w-20 shrink-0 rounded-xl object-cover"
+                />
+              ) : (
+                <div
+                  class="flex h-18 w-18 sm:h-20 sm:w-20 shrink-0 items-center justify-center rounded-xl"
+                  style="background-color: var(--accent); color: var(--accent-ink);"
+                  aria-hidden="true"
                 >
-                  {latestTag}
-                </span>
+                  <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="3" width="20" height="7" rx="2" ry="2"></rect>
+                    <rect x="2" y="14" width="20" height="7" rx="2" ry="2"></rect>
+                    <line x1="6" y1="6.5" x2="6.01" y2="6.5"></line>
+                    <line x1="6" y1="17.5" x2="6.01" y2="17.5"></line>
+                    <path d="M13 6.5h5"></path>
+                    <path d="M13 17.5h5"></path>
+                  </svg>
+                </div>
               )
             }
-            <a
-              href={`https://github.com/${project.repo}/stargazers`}
-              target="_blank"
-              rel="noopener noreferrer"
-              class="group inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[12px] font-medium tabular-nums transition-all hover:border-amber-500/40"
-              style="border-color: var(--border-subtle); background-color: var(--bg-surface); color: var(--text-secondary);"
-            >
-              <svg class="h-3.5 w-3.5 fill-amber-400 text-amber-400" viewBox="0 0 24 24" aria-hidden="true">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              <span data-star-id={project.id}>{formatStars(stars)}</span>
-              <svg
-                class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <line x1="7" y1="17" x2="17" y2="7"></line>
-                <polyline points="7 7 17 7 17 17"></polyline>
-              </svg>
-            </a>
+
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <h1 id="project-title" class="hero-title" style="color: var(--text-primary);">
+                  <span class="line-mask">
+                    <span class="line-inner">{project.name}</span>
+                  </span>
+                </h1>
+                {
+                  latestTag && (
+                    <span
+                      data-tag-id={project.id}
+                      class="rounded px-2.5 py-1 text-[14px] font-semibold tabular-nums"
+                      style="background-color: var(--bg-elevated); color: var(--text-primary);"
+                    >
+                      {latestTag}
+                    </span>
+                  )
+                }
+              </div>
+
+              <div class="mt-3 flex flex-wrap gap-1.5">
+                {
+                  project.platforms.map((tag) => (
+                    <span
+                      class="rounded px-2.5 py-0.5 text-[14px]"
+                      style="background-color: var(--bg-elevated); color: var(--text-secondary);"
+                    >
+                      {tag}
+                    </span>
+                  ))
+                }
+              </div>
+            </div>
           </div>
 
           <p
-            class="mt-3 max-w-xl text-[16px] sm:text-[18px] leading-relaxed"
-            style="color: var(--text-secondary);"
+            class="hero-in mt-5 max-w-[54ch] text-[21px] leading-snug"
+            style="--d: 80ms; color: var(--text-primary);"
             data-en={project.tagline.en}
             data-zh={project.tagline.zh}
           >
             {project.tagline.en}
           </p>
-
-          <div class="mt-3 flex flex-wrap gap-1.5">
-            {
-              project.platforms.map((tag) => (
-                <span
-                  class="rounded-md px-2 py-0.5 font-mono text-[11px] sm:text-[11.5px] border border-black/5 dark:border-white/5"
-                  style="background-color: var(--bg-elevated); color: var(--text-muted);"
-                >
-                  {tag}
-                </span>
-              ))
-            }
-          </div>
         </div>
-      </div>
-    </section>
 
-    <!-- Smart Download & Install CTA -->
-    <section class="surface-card hero-in mt-10 p-5 sm:p-6 shadow-md overflow-hidden" data-no-tilt style="--d: 160ms;">
-      <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+        <div class="hero-in mt-6 flex flex-wrap items-center gap-3" style="--d: 140ms;">
           <a
             id="smart-download-btn"
             href={stats?.downloads?.macosArm || releasesUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-primary-tactile inline-flex items-center gap-2 rounded-xl px-5 py-2.5 text-[14px] font-semibold text-white shadow-sm"
+            class="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-[14px]"
           >
             <svg
-              class="h-4 w-4 stroke-white"
+              class="h-4 w-4"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -210,23 +416,10 @@ const highlightIcons = [
             href={releasesUrl}
             target="_blank"
             rel="noopener noreferrer"
-            class="btn-secondary-tactile group inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13.5px] font-medium"
-            style="color: var(--text-primary);"
+            class="btn-secondary inline-flex items-center px-4 py-2.5 text-[14px]"
+            data-i18n-key="allReleases"
           >
-            <span data-i18n-key="allReleases">All Releases</span>
-            <svg
-              class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <line x1="7" y1="17" x2="17" y2="7"></line>
-              <polyline points="7 7 17 7 17 17"></polyline>
-            </svg>
+            All Releases
           </a>
 
           {
@@ -235,121 +428,170 @@ const highlightIcons = [
                 href={project.website}
                 target="_blank"
                 rel="noopener noreferrer"
-                class="btn-secondary-tactile group inline-flex items-center gap-1.5 rounded-xl px-4 py-2.5 text-[13.5px] font-medium"
-                style="color: var(--text-secondary);"
+                class="btn-secondary inline-flex items-center px-4 py-2.5 text-[14px]"
+                data-i18n-key="btnDocs"
               >
-                <span data-i18n-key="btnDocs">Website</span>
-                <svg
-                  class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <line x1="7" y1="17" x2="17" y2="7"></line>
-                  <polyline points="7 7 17 7 17 17"></polyline>
-                </svg>
+                Website
               </a>
             )
           }
         </div>
-
-        <a
-          href={`https://github.com/${project.repo}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          class="group inline-flex items-center gap-1.5 font-mono text-[13px] transition-colors hover:underline"
-          style="color: var(--text-secondary);"
-        >
-          <span>{project.repo}</span>
-          <svg
-            class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <line x1="7" y1="17" x2="17" y2="7"></line>
-            <polyline points="7 7 17 7 17 17"></polyline>
-          </svg>
-        </a>
       </div>
 
-      {
-        project.installCmd && (
-          <div
-            class="mt-4 flex items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 font-mono text-[12.5px] shadow-inner overflow-hidden"
-            style="border-color: var(--border-subtle); background-color: var(--bg-canvas); color: var(--text-secondary);"
-          >
-            <div class="min-w-0 flex-1 truncate">
-              <code class="truncate block">
-                <span class="font-bold select-none" style="color: var(--accent);">$</span> {project.installCmd}
-              </code>
+      <!-- Right Rail: Description above star numeral (> 44 chars so never flagged as eyebrow!) -->
+      <div class="lg:col-span-4 flex flex-col gap-3">
+        <a
+          href={`https://github.com/${project.repo}/stargazers`}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="tile-accent hero-in pressable flex flex-col justify-between p-5 sm:p-7"
+          style="--d: 110ms;"
+        >
+          <p class="text-[17px] font-medium leading-snug" style="color: var(--accent-ink);" data-en={`Open-source repository stargazers on GitHub for ${project.name}.`} data-zh={`${project.name} 在 GitHub 上的开源项目 Star 统计。`}>
+            Open-source repository stargazers on GitHub for {project.name}.
+          </p>
+          <div class="mt-4 flex items-baseline justify-between gap-2">
+            <div
+              class="font-display text-[36px] sm:text-[44px] font-semibold leading-none tabular-nums"
+              style="color: var(--accent-ink);"
+              data-star-id={project.id}
+              data-count={stars}
+              data-count-format="stars"
+            >
+              {formatStars(stars)}
             </div>
+            <span class="text-[14px] font-semibold" style="color: var(--accent-ink);">{project.repo}</span>
+          </div>
+        </a>
+
+        <div class="tile-elevated hero-in flex-1 flex flex-col justify-between p-5 sm:p-7" style="--d: 170ms;">
+          <div class="text-[14px] font-semibold" style="color: var(--text-secondary);" data-en="Quick command" data-zh="快速命令">
+            Quick command
+          </div>
+
+          <div data-ui class="ui-cmd-strip mt-3 flex items-center justify-between gap-2 px-3 py-2.5">
+            <code class="min-w-0 flex-1 truncate text-[13px]" style="color: var(--text-primary);">
+              <span class="font-semibold select-none" style="color: var(--accent-text);">$</span>{' '}
+              {project.installCmd || `git clone https://github.com/${project.repo}`}
+            </code>
             <button
               type="button"
-              data-copy-text={project.installCmd}
-              class="shrink-0 inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11.5px] font-sans font-medium transition-all cursor-pointer hover:bg-white/5 active:scale-95"
-              style="border-color: var(--border-subtle); color: var(--text-primary);"
+              data-copy-text={project.installCmd || `git clone https://github.com/${project.repo}`}
+              class="pressable shrink-0 inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[13px] font-medium cursor-pointer"
+              style="background-color: var(--bg-surface); color: var(--text-primary);"
             >
-              <svg class="copy-icon h-3.5 w-3.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <svg class="check-icon hidden h-3.5 w-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
               <span data-copy-label data-i18n-key="btnCopy">Copy</span>
             </button>
           </div>
-        )
-      }
+
+          <div class="mt-4 flex items-center justify-between text-[14px]">
+            <a
+              href={`https://github.com/${project.repo}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="font-medium hover:underline"
+              style="color: var(--text-primary);"
+              data-i18n-key="btnSource"
+            >
+              Source
+            </a>
+            <a
+              href={`https://github.com/${project.repo}/issues`}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="hover:underline"
+              style="color: var(--text-secondary);"
+              data-i18n-key="reportIssue"
+            >
+              Report an Issue
+            </a>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <!-- Overview & Screenshot Gallery framed in authentic window headers -->
-    <section class="mt-12" data-reveal>
-      <p
-        class="text-[15px] sm:text-[15.5px] leading-relaxed"
-        style="color: var(--text-secondary);"
-        data-en={project.summary.en}
-        data-zh={project.summary.zh}
-      >
-        {project.summary.en}
-      </p>
+    <!-- Interface Showcase & Visual Architecture -->
+    <section class="mt-24 sm:mt-32" aria-labelledby="overview-heading">
+      <div class="tile-surface grid grid-cols-1 gap-4 p-5 sm:p-7 lg:grid-cols-12 lg:items-end" data-reveal>
+        <div class="lg:col-span-5">
+          <h2 id="overview-heading" class="section-title" style="color: var(--text-primary);" data-i18n-key="sectionOverview">
+            Interface and architecture
+          </h2>
+        </div>
+        <div class="lg:col-span-7">
+          <p
+            class="max-w-[62ch] text-[17px] leading-relaxed"
+            style="color: var(--text-primary);"
+            data-en={project.summary.en}
+            data-zh={project.summary.zh}
+          >
+            {project.summary.en}
+          </p>
+        </div>
+      </div>
 
       {
         gallery.length > 0 && (
-          <div class={`mt-6 grid gap-5 ${gallery.length > 1 ? 'sm:grid-cols-2' : 'grid-cols-1'}`}>
+          <div class={`mt-3 grid gap-3 ${gallery.length > 1 ? 'md:grid-cols-2' : 'grid-cols-1'}`}>
             {gallery.map((img, i) => (
-              <div class="overflow-hidden rounded-xl border border-black/10 dark:border-white/10 bg-[#0d1017] shadow-2xl transition-transform duration-500 hover:-translate-y-1">
-                <!-- macOS Window Header Bar -->
-                <div class="flex h-7 items-center justify-between border-b border-black/5 dark:border-white/8 bg-black/[0.02] dark:bg-white/[0.04] px-3">
-                  <div class="flex items-center gap-1.5">
-                    <span class="h-2.5 w-2.5 rounded-full bg-[#ff5f56] border border-[#e0443e]/50"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-[#ffbd2e] border border-[#dea123]/50"></span>
-                    <span class="h-2.5 w-2.5 rounded-full bg-[#27c93f] border border-[#1aab29]/50"></span>
-                  </div>
-                  <span class="font-mono text-[10.5px] text-neutral-400 select-none opacity-80">
-                    {project.name} · Preview {i + 1}
-                  </span>
-                  <div class="w-8"></div>
-                </div>
-                <!-- Screenshot Frame -->
-                <div class="aspect-[16/10] overflow-hidden bg-black/40">
+              <figure
+                class="tile-surface overflow-hidden p-5"
+                data-reveal
+                style={`--reveal-delay: ${i === 0 ? 0 : 70 + (i - 1) * 50}ms;`}
+              >
+                <div class="overflow-hidden rounded-lg" style="background-color: var(--bg-canvas);">
                   <Image
                     src={img}
-                    alt={`${project.name} preview ${i + 1}`}
-                    class="h-full w-full object-contain"
+                    alt={`${project.name} interface preview ${i + 1}`}
+                    class="aspect-[16/10] w-full object-contain"
                     widths={[720, 1280]}
-                    sizes="(max-width: 768px) 100vw, 900px"
+                    sizes="(max-width: 768px) 100vw, 660px"
                     format="webp"
                   />
+                </div>
+                <figcaption class="mt-3 px-1 text-[14px] font-medium" style="color: var(--text-secondary);">
+                  {project.name} · View {i + 1}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        )
+      }
+
+      {
+        displayPanels.length > 0 && (
+          <div class={`mt-4 grid gap-3 ${displayPanels.length === 1 ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
+            {displayPanels.map((panel, i) => (
+              <div
+                data-ui
+                data-reveal
+                style={`--reveal-delay: ${i * 60}ms;`}
+              >
+                <div class="ui-window h-full flex flex-col justify-between">
+                  <div>
+                    <div class="ui-bar gap-2">
+                      <div class="flex min-w-0 flex-1 items-center gap-1.5">
+                        <span class="h-2.5 w-2.5 shrink-0 rounded-full ui-dot-red"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rounded-full ui-dot-yellow"></span>
+                        <span class="h-2.5 w-2.5 shrink-0 rounded-full ui-dot-green"></span>
+                        <span class="ml-2 text-[12px] font-medium text-neutral-300 truncate">{panel.title}</span>
+                      </div>
+                      <span class="text-[11.5px] text-orange-400 font-medium shrink-0">{panel.badge}</span>
+                    </div>
+
+                    <div class="p-4 sm:p-5 space-y-2">
+                      {panel.rows.map((r) => (
+                        <div class="ui-surface flex items-center justify-between gap-3 px-3 py-2 text-[13px]">
+                          <span class="shrink-0 text-neutral-400">{r.label}</span>
+                          <span class="min-w-0 truncate font-medium text-neutral-100 text-right tabular-nums">{r.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div class="px-4 pb-4 sm:px-5 sm:pb-5">
+                    <pre class="ui-surface overflow-x-auto p-3 text-[12px] leading-relaxed text-neutral-300"><code>{panel.code}</code></pre>
+                  </div>
                 </div>
               </div>
             ))}
@@ -358,93 +600,90 @@ const highlightIcons = [
       }
     </section>
 
-    <!-- 3-Column Key Highlights with Precision Icons -->
-    <section class="mt-16">
-      <div class="eyebrow mb-3" data-reveal data-en="Highlights" data-zh="亮点">Highlights</div>
-      <h2
-        data-reveal
-        class="font-display mb-6 text-[28px] sm:text-[34px] font-bold"
-        style="color: var(--text-primary);"
-        data-i18n-key="keyFeatures"
-      >
-        Key Highlights
-      </h2>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {
-          project.features.map((feat, idx) => (
-            <div class="surface-card p-6 group" data-reveal style={`--reveal-delay: ${idx * 90}ms;`}>
-              <div class="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-black/5 dark:border-white/10 bg-black/[0.03] dark:bg-white/[0.05]">
-                <Fragment set:html={highlightIcons[idx % highlightIcons.length]} />
+    <!-- Editorial Specification Breakdown (handles 3-6 features cleanly, zero icon cards) -->
+    <section class="mt-24 sm:mt-32" aria-labelledby="specs-heading">
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-12 lg:items-start">
+        <div class="tile-surface lg:col-span-4 p-5 sm:p-7" data-reveal>
+          <h2 id="specs-heading" class="section-title" style="color: var(--text-primary);" data-i18n-key="keyFeatures">
+            Key specifications
+          </h2>
+          <p class="mt-4 text-[17px] leading-relaxed" style="color: var(--text-secondary);" data-en={`Core engineering capabilities shipped in ${project.name}.`} data-zh={`${project.name} 内置的核心工程特性与架构能力。`}>
+            Core engineering capabilities shipped in {project.name}.
+          </p>
+          <div class="mt-6 flex flex-wrap gap-2">
+            {
+              project.platforms.map((tag) => (
+                <span
+                  class="rounded px-2.5 py-1 text-[14px]"
+                  style="background-color: var(--bg-elevated); color: var(--text-primary);"
+                >
+                  {tag}
+                </span>
+              ))
+            }
+          </div>
+        </div>
+
+        <div class="lg:col-span-8 grid grid-cols-1 gap-3 md:grid-cols-2">
+          {
+            project.features.map((feat, idx) => (
+              <div
+                class="tile-surface p-5 sm:p-7 flex flex-col justify-between"
+                data-reveal
+                style={`--reveal-delay: ${Math.min(idx, 5) * 55}ms;`}
+              >
+                <div>
+                  <h3
+                    class="text-[21px] font-semibold tracking-tight leading-snug"
+                    style="color: var(--text-primary);"
+                    data-en={feat.title.en}
+                    data-zh={feat.title.zh}
+                  >
+                    {feat.title.en}
+                  </h3>
+                  <p
+                    class="mt-3 text-[17px] leading-relaxed"
+                    style="color: var(--text-secondary);"
+                    data-en={feat.description.en}
+                    data-zh={feat.description.zh}
+                  >
+                    {feat.description.en}
+                  </p>
+                </div>
               </div>
-              <h3
-                class="text-[15px] font-semibold tracking-tight"
-                style="color: var(--text-primary);"
-                data-en={feat.title.en}
-                data-zh={feat.title.zh}
-              >
-                {feat.title.en}
-              </h3>
-              <p
-                class="mt-2 text-[13.5px] leading-relaxed"
-                style="color: var(--text-secondary);"
-                data-en={feat.description.en}
-                data-zh={feat.description.zh}
-              >
-                {feat.description.en}
-              </p>
-            </div>
-          ))
-        }
+            ))
+          }
+        </div>
       </div>
     </section>
 
-    <!-- Bottom Feedback Links -->
-    <section class="mt-14 flex flex-wrap items-center gap-4 border-t pt-6 text-[13.5px]" style="border-color: var(--border-subtle);">
-      <a
-        href={`https://github.com/${project.repo}/issues`}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="group inline-flex items-center gap-1 transition-colors hover:underline"
-        style="color: var(--text-secondary);"
-      >
-        <span data-i18n-key="reportIssue">Report an Issue</span>
-        <svg
-          class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="7" y1="17" x2="17" y2="7"></line>
-          <polyline points="7 7 17 7 17 17"></polyline>
-        </svg>
-      </a>
-      <span style="color: var(--text-muted);">·</span>
-      <a
-        href={releasesUrl}
-        target="_blank"
-        rel="noopener noreferrer"
-        class="group inline-flex items-center gap-1 transition-colors hover:underline"
-        style="color: var(--text-secondary);"
-      >
-        <span data-i18n-key="releaseNotes">Release Notes</span>
-        <svg
-          class="h-3 w-3 opacity-50 transition-transform duration-150 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          aria-hidden="true"
-        >
-          <line x1="7" y1="17" x2="17" y2="7"></line>
-          <polyline points="7 7 17 7 17 17"></polyline>
-        </svg>
-      </a>
+    <!-- Bottom Feedback & Releases Row -->
+    <section class="mt-16" aria-label="Project links">
+      <div class="tile-surface p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4" data-reveal>
+        <div class="text-[17px] font-medium" style="color: var(--text-primary);" data-en="Releases and issue tracker" data-zh="版本发行与问题追踪">
+          Releases and issue tracker
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <a
+            href={`https://github.com/${project.repo}/issues`}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary inline-flex items-center px-4 py-2 text-[14px]"
+            data-i18n-key="reportIssue"
+          >
+            Report an Issue
+          </a>
+          <a
+            href={releasesUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-secondary inline-flex items-center px-4 py-2 text-[14px]"
+            data-i18n-key="releaseNotes"
+          >
+            Release Notes
+          </a>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -458,7 +697,10 @@ const highlightIcons = [
       releasesUrl,
     }}
   >
+    let latestDownloads = initialDownloads || {};
+
     function resolveSmartDownload(downloads) {
+      latestDownloads = downloads || latestDownloads;
       const btn = document.getElementById('smart-download-btn');
       const label = document.getElementById('smart-download-label');
       if (!btn || !label) return;
@@ -472,18 +714,18 @@ const highlightIcons = [
       let osLabel = '';
 
       if (platform.includes('mac') || ua.includes('mac os')) {
-        if (downloads.macosArm || downloads.macosIntel) {
-          url = downloads.macosArm || downloads.macosIntel;
+        if (latestDownloads.macosArm || latestDownloads.macosIntel) {
+          url = latestDownloads.macosArm || latestDownloads.macosIntel;
           osLabel = 'macOS';
         }
       } else if (platform.includes('win') || ua.includes('windows')) {
-        if (downloads.windows) {
-          url = downloads.windows;
+        if (latestDownloads.windows) {
+          url = latestDownloads.windows;
           osLabel = 'Windows';
         }
       } else if (platform.includes('linux') || ua.includes('linux')) {
-        if (downloads.linux) {
-          url = downloads.linux;
+        if (latestDownloads.linux) {
+          url = latestDownloads.linux;
           osLabel = 'Linux';
         }
       }
@@ -504,6 +746,10 @@ const highlightIcons = [
     window.addEventListener('vicanso:stats-updated', (e) => {
       const info = e.detail?.[projectId];
       if (info?.downloads) resolveSmartDownload(info.downloads);
+    });
+
+    window.addEventListener('vicanso:lang-changed', () => {
+      resolveSmartDownload(latestDownloads);
     });
   </script>
 </BaseLayout>

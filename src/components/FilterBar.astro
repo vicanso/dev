@@ -19,9 +19,7 @@ const tabs = [
 ---
 
 <div
-
-  class="inline-flex max-w-full flex-wrap items-center gap-1 rounded-2xl sm:rounded-full border p-1 shadow-sm backdrop-blur-md"
-  style="border-color: var(--border-subtle); background-color: color-mix(in srgb, var(--bg-surface) 90%, transparent);"
+  class="tile-elevated inline-flex max-w-full flex-wrap items-center gap-1.5 p-1.5"
   role="tablist"
   aria-label="Filter projects"
 >
@@ -32,10 +30,10 @@ const tabs = [
         role="tab"
         data-filter-btn={tab.id}
         aria-selected={tab.id === 'all' ? 'true' : 'false'}
-        class="filter-pill inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-all duration-200 cursor-pointer active:scale-95"
+        class="filter-tab pressable inline-flex min-h-[40px] items-center gap-2 rounded-md px-3.5 py-2 text-[14px] font-medium cursor-pointer"
       >
         <span data-i18n-key={tab.i18nKey}>{tab.label}</span>
-        <span class="filter-count rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums">
+        <span class="filter-count rounded px-1.5 py-0.5 text-[14px] tabular-nums">
           {tab.count}
         </span>
       </button>
@@ -44,38 +42,28 @@ const tabs = [
 </div>
 
 <style>
-  .filter-pill {
+  .filter-tab {
     background-color: transparent;
     color: var(--text-secondary);
   }
-  .filter-pill:hover {
-    color: var(--text-primary);
-    background-color: rgba(255, 255, 255, 0.05);
-  }
-  html.light .filter-pill:hover {
-    background-color: rgba(0, 0, 0, 0.04);
-  }
-  .filter-pill .filter-count {
-    background-color: rgba(255, 255, 255, 0.06);
+  .filter-tab .filter-count {
+    background-color: var(--bg-surface);
     color: var(--text-muted);
   }
-  html.light .filter-pill .filter-count {
-    background-color: rgba(0, 0, 0, 0.05);
-  }
-  .filter-pill[aria-selected='true'] {
-    background-color: var(--bg-elevated);
-    color: var(--text-primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-  }
-  html.light .filter-pill[aria-selected='true'] {
-    background-color: #ffffff;
-    color: var(--text-primary);
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
-  }
-  .filter-pill[aria-selected='true'] .filter-count {
-    background-color: var(--accent-soft);
-    color: var(--accent);
+  .filter-tab[aria-selected='true'] {
+    background-color: var(--accent);
+    color: var(--accent-ink);
     font-weight: 600;
+  }
+  .filter-tab[aria-selected='true'] .filter-count {
+    background-color: rgba(11, 13, 16, 0.16);
+    color: var(--accent-ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .filter-tab:not([aria-selected='true']):hover {
+      background-color: var(--bg-surface);
+      color: var(--text-primary);
+    }
   }
 </style>
 
