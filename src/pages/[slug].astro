@@ -189,13 +189,13 @@ const defaultPanelsById: Record<string, UiPanel[]> = {
   'charts-rs': [
     {
       title: 'Declarative ECharts-Style JSON',
-      badge: '22 Chart Types',
+      badge: '28 Chart Types',
       rows: [
         { label: 'Vectors', value: 'Pure SVG output' },
         { label: 'Rasters', value: 'PNG, JPEG, WebP, AVIF' },
         { label: 'Browser', value: 'Zero headless Chromium' },
       ],
-      code: `let svg = BarChart::from_json(r#"{\n  "title": { "text": "Throughput" },\n  "series": [{ "data": [120, 240, 390] }]\n}"#)?.svg()?;`,
+      code: `let svg = BarChart::from_json(r#"{\n  "title_text": "Throughput",\n  "x_axis_data": ["Mon", "Tue", "Wed"],\n  "series_list": [{ "name": "Req/s", "data": [120, 240, 390] }]\n}"#)?.svg()?;`,
     },
     {
       title: 'Server & CLI Rendering',
@@ -225,7 +225,7 @@ const defaultPanelsById: Record<string, UiPanel[]> = {
       rows: [
         { label: 'Desktop', value: 'Native NSH visual inspector' },
         { label: 'CI Gate', value: 'GitHub Action size thresholds' },
-        { label: 'CLI', value: 'cargo install diving-rs' },
+        { label: 'CLI', value: 'cargo install diving' },
       ],
       code: `$ diving --ci --max-waste 5MB --fail-on-secrets app:latest`,
     },
@@ -265,7 +265,7 @@ const defaultPanelsById: Record<string, UiPanel[]> = {
       title: 'Structured JSON Export',
       badge: 'JSON_SCHEMA.md',
       rows: [
-        { label: 'Install', value: 'cargo install http-stat-rs' },
+        { label: 'Install', value: 'cargo install http-stat' },
         { label: 'TLS Info', value: 'Cipher, ALPN, cert chain' },
         { label: 'CI Ready', value: 'Pipe directly into jq' },
       ],
