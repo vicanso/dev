@@ -23,11 +23,11 @@ const chartTabs = [
     zh: 'K 线图',
     img: candlestickImg,
     json: `{
-  "type": "candlestick",
   "theme": "dark",
-  "x_axis": { "data": ["Mon", "Tue", "Wed", "Thu", "Fri"] },
-  "series": [{
-    "data": [[20, 34, 10, 38], [40, 35, 30, 50], [31, 38, 33, 44]]
+  "x_axis_data": ["Mon", "Tue", "Wed"],
+  "series_list": [{
+    "name": "MA5",
+    "data": [20, 34, 10, 38, 40, 35, 30, 50, 31, 38, 33, 44]
   }]
 }`,
   },
@@ -37,14 +37,12 @@ const chartTabs = [
     zh: '桑基图',
     img: sankeyImg,
     json: `{
-  "type": "sankey",
-  "title": { "text": "Traffic Flow" },
-  "series": [{
-    "links": [
-      { "source": "CDN", "target": "Pingap", "value": 82 },
-      { "source": "Pingap", "target": "API", "value": 64 }
-    ]
-  }]
+  "title_text": "Traffic Flow",
+  "link_gradient": true,
+  "links": [
+    { "source": "CDN", "target": "Pingap", "value": 82 },
+    { "source": "Pingap", "target": "API", "value": 64 }
+  ]
 }`,
   },
   {
@@ -53,10 +51,13 @@ const chartTabs = [
     zh: '热力图',
     img: heatmapImg,
     json: `{
-  "type": "heatmap",
-  "x_axis": { "data": ["00h", "06h", "12h", "18h"] },
-  "y_axis": { "data": ["Mon", "Wed", "Fri"] },
-  "series": [{ "data": [[0,0,5],[1,1,9],[2,2,14]] }]
+  "x_axis_data": ["00h", "06h", "12h"],
+  "y_axis_data": ["Mon", "Fri"],
+  "series": {
+    "min": 0,
+    "max": 15,
+    "data": [[0, 5], [1, 9], [2, 14], [3, 4], [4, 11], [5, 8]]
+  }
 }`,
   },
   {
@@ -65,10 +66,11 @@ const chartTabs = [
     zh: '混合图表',
     img: mixImg,
     json: `{
-  "title": { "text": "QPS & Latency" },
-  "series": [
-    { "type": "bar", "name": "QPS", "data": [1200, 1850, 2400] },
-    { "type": "line", "name": "P99 ms", "data": [4.2, 3.8, 3.5] }
+  "title_text": "QPS & Latency",
+  "x_axis_data": ["Mon", "Tue", "Wed"],
+  "series_list": [
+    { "name": "QPS", "data": [1200, 1850, 2400] },
+    { "name": "P99 ms", "category": "line", "data": [4.2, 3.8, 3.5] }
   ]
 }`,
   },
