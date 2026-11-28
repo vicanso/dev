@@ -1,50 +1,53 @@
 {
-  "updatedAt": "2026-11-18T11:27:26.251Z",
+  "updatedAt": "2026-11-28T11:16:54.296Z",
   "repos": {
     "zedis": {
       "repo": "vicanso/zedis",
-      "stars": 2212,
-      "latestTag": "v0.17.0",
+      "stars": 2237,
+      "latestTag": "v0.18.0",
       "downloads": {
-        "linux": "https://github.com/vicanso/zedis/releases/download/v0.17.0/zedis-linux-x86_64.deb",
-        "macosArm": "https://github.com/vicanso/zedis/releases/download/v0.17.0/Zedis-aarch64.dmg",
-        "windows": "https://github.com/vicanso/zedis/releases/download/v0.17.0/zedis-windows-aarch64-fast.msi",
-        "macosIntel": "https://github.com/vicanso/zedis/releases/download/v0.17.0/Zedis-x86_64.dmg"
+        "linux": "https://github.com/vicanso/zedis/releases/download/v0.18.0/zedis-linux-x86_64.deb",
+        "macosArm": "https://github.com/vicanso/zedis/releases/download/v0.18.0/Zedis-aarch64.dmg",
+        "windows": "https://github.com/vicanso/zedis/releases/download/v0.18.0/zedis-windows-x86_64.msi",
+        "macosIntel": "https://github.com/vicanso/zedis/releases/download/v0.18.0/Zedis-x86_64.dmg"
       }
     },
     "cyberapi": {
       "repo": "vicanso/cyberapi",
-      "stars": 543,
-      "latestTag": "v0.6.2",
+      "stars": 595,
+      "latestTag": "v0.7.0",
       "downloads": {
-        "macosArm": "https://github.com/vicanso/cyberapi/releases/download/v0.6.2/cyberapi-0.6.2-aarch64-apple-darwin.dmg",
-        "linux": "https://github.com/vicanso/cyberapi/releases/download/v0.6.2/cyberapi-0.6.2-aarch64-unknown-linux-gnu.tar.gz",
-        "macosIntel": "https://github.com/vicanso/cyberapi/releases/download/v0.6.2/cyberapi-0.6.2-x86_64-apple-darwin.dmg",
-        "windows": "https://github.com/vicanso/cyberapi/releases/download/v0.6.2/cyberapi-0.6.2-x86_64-pc-windows-msvc.zip"
+        "macosArm": "https://github.com/vicanso/cyberapi/releases/download/v0.7.0/cyberapi-0.7.0-aarch64-apple-darwin.dmg",
+        "linux": "https://github.com/vicanso/cyberapi/releases/download/v0.7.0/cyberapi_0.7.0_amd64.deb",
+        "macosIntel": "https://github.com/vicanso/cyberapi/releases/download/v0.7.0/cyberapi-0.7.0-x86_64-apple-darwin.dmg",
+        "windows": "https://github.com/vicanso/cyberapi/releases/download/v0.7.0/cyberapi-0.7.0-x86_64-pc-windows-msvc.zip"
       }
     },
     "zniff": {
       "repo": "vicanso/zniff",
       "stars": 29,
-      "latestTag": "v0.2.1",
+      "latestTag": "v0.5.1",
       "downloads": {
-        "macosArm": "https://github.com/vicanso/zniff/releases/download/v0.2.1/zniff-aarch64.dmg",
-        "linux": "https://github.com/vicanso/zniff/releases/download/v0.2.1/zniff-linux-aarch64.tar.gz",
-        "macosIntel": "https://github.com/vicanso/zniff/releases/download/v0.2.1/zniff-x86_64.dmg"
+        "macosArm": "https://github.com/vicanso/zniff/releases/download/v0.5.1/zniff-aarch64.dmg",
+        "linux": "https://github.com/vicanso/zniff/releases/download/v0.5.1/zniff-linux-x86_64.tar.gz",
+        "windows": "https://github.com/vicanso/zniff/releases/download/v0.5.1/zniff-windows-x86_64.tar.gz",
+        "macosIntel": "https://github.com/vicanso/zniff/releases/download/v0.5.1/zniff-x86_64.dmg"
       }
     },
     "pingap": {
       "repo": "vicanso/pingap",
-      "stars": 1431,
+      "stars": 1461,
       "latestTag": "v0.16.2",
       "downloads": {
-        "linux": "https://github.com/vicanso/pingap/releases/download/v0.16.2/pingap-linux-aarch64.deb"
+        "macosArm": "https://github.com/vicanso/pingap/releases/download/v0.16.2/pingap-darwin-aarch64-full.tar.gz",
+        "macosIntel": "https://github.com/vicanso/pingap/releases/download/v0.16.2/pingap-darwin-x86-full.tar.gz",
+        "linux": "https://github.com/vicanso/pingap/releases/download/v0.16.2/pingap-linux-x86.deb"
       }
     },
     "charts-rs": {
       "repo": "vicanso/charts-rs",
-      "stars": 454,
-      "latestTag": "v2.3.0",
+      "stars": 456,
+      "latestTag": "v2.4.0",
       "downloads": {}
     },
     "diving-rs": {
@@ -52,6 +55,9 @@
       "stars": 85,
       "latestTag": "v0.12.3",
       "downloads": {
+        "macosArm": "https://github.com/vicanso/diving-rs/releases/download/v0.12.3/diving-darwin-aarch64",
+        "macosIntel": "https://github.com/vicanso/diving-rs/releases/download/v0.12.3/diving-darwin-x86_64",
+        "linux": "https://github.com/vicanso/diving-rs/releases/download/v0.12.3/diving-linux-x86_64",
         "windows": "https://github.com/vicanso/diving-rs/releases/download/v0.12.3/diving-windows.exe"
       }
     },
@@ -60,7 +66,9 @@
       "stars": 22,
       "latestTag": "v0.9.2",
       "downloads": {
-        "linux": "https://github.com/vicanso/http-stat-rs/releases/download/v0.9.2/httpstat-linux-musl-aarch64.tar.gz",
+        "macosArm": "https://github.com/vicanso/http-stat-rs/releases/download/v0.9.2/httpstat-darwin-arm64.tar.gz",
+        "macosIntel": "https://github.com/vicanso/http-stat-rs/releases/download/v0.9.2/httpstat-darwin-x86_64.tar.gz",
+        "linux": "https://github.com/vicanso/http-stat-rs/releases/download/v0.9.2/httpstat-linux-musl-x86_64.tar.gz",
         "windows": "https://github.com/vicanso/http-stat-rs/releases/download/v0.9.2/httpstat-windows.exe.zip"
       }
     }
