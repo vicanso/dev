@@ -10,7 +10,7 @@ interface Props {
 }
 
 const {
-  title = 'Vicanso - Native Rust Apps and Network Infrastructure',
+  title = 'Vicanso — Native Rust Apps & Network Infrastructure',
   description = 'Indie Craft Studio by Vicanso: Zedis, CyberAPI, Zniff, Pingap, charts-rs, diving-rs, httpstat.',
   ogImage = '/icons/avatar.png',
 } = Astro.props;
@@ -20,7 +20,7 @@ const {
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="icon" type="image/png" href="/icons/avatar.png" />
@@ -29,17 +29,18 @@ const {
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImage} />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f4f7" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@400;500;600&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <meta name="theme-color" id="theme-color-meta" content="#0b0d10" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fafafa" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0d10" />
+    <meta name="color-scheme" content="dark light" />
 
-    <!-- Zero-flash theme, theme-color meta, & language initialization -->
+    <!-- Zero-flash theme & language initialization -->
     <script is:inline>
       (function () {
         document.documentElement.classList.add('js');
@@ -50,11 +51,7 @@ const {
           if (isLight) {
             document.documentElement.classList.add('light');
           }
-          const color = isLight ? '#f2f4f7' : '#0b0d10';
-          document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-            m.setAttribute('content', color);
-          });
-
+          document.getElementById('theme-color-meta')?.setAttribute('content', isLight ? '#fafafa' : '#0b0d10');
           const savedLang = localStorage.getItem('vicanso-lang');
           const browserLang = navigator.language && navigator.language.toLowerCase().startsWith('zh') ? 'zh' : 'en';
           const lang = savedLang === 'zh' || savedLang === 'en' ? savedLang : browserLang;
@@ -66,7 +63,14 @@ const {
       })();
     </script>
   </head>
-  <body class="min-h-dvh flex flex-col">
+  <body class="min-h-dvh flex flex-col relative selection:bg-orange-500/20 selection:text-orange-400">
+    <!-- Ambient canvas lighting & tech mesh -->
+    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
+      <div class="aurora"><span></span><span></span><span></span></div>
+      <div class="tech-mesh absolute inset-0"></div>
+      <div class="grain absolute inset-0"></div>
+    </div>
+
     <slot />
 
     <script
@@ -78,14 +82,6 @@ const {
     >
       window.__VICANSO_I18N__ = uiStrings;
       window.__VICANSO_INITIAL_STATS__ = initialStats;
-
-      function syncThemeColorMeta() {
-        const isLight = document.documentElement.classList.contains('light');
-        const color = isLight ? '#f2f4f7' : '#0b0d10';
-        document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-          m.setAttribute('content', color);
-        });
-      }
 
       function applyLang(lang) {
         const dict = window.__VICANSO_I18N__?.[lang] || window.__VICANSO_I18N__.en;
@@ -104,10 +100,8 @@ const {
 
         const langBtn = document.getElementById('lang-toggle');
         if (langBtn) {
-          langBtn.textContent = lang === 'zh' ? 'EN' : '中文';
+          langBtn.textContent = lang === 'zh' ? 'EN' : '中';
         }
-
-        window.dispatchEvent(new CustomEvent('vicanso:lang-changed', { detail: lang }));
       }
 
       function formatStars(count) {
@@ -146,23 +140,14 @@ const {
       }
 
       const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const finePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
       function initMotion() {
-        const revealEls = [...document.querySelectorAll('[data-reveal]')];
+        // Scroll reveal
+        const revealEls = document.querySelectorAll('[data-reveal]');
         if (reduceMotion || !('IntersectionObserver' in window)) {
           revealEls.forEach((el) => el.classList.add('is-visible'));
         } else {
-          const revealVisibleNow = () => {
-            const h = window.innerHeight || 900;
-            revealEls.forEach((el) => {
-              if (el.classList.contains('is-visible')) return;
-              const r = el.getBoundingClientRect();
-              if (r.top < h * 0.98 && r.bottom > -40) {
-                el.classList.add('is-visible');
-              }
-            });
-          };
-
           const io = new IntersectionObserver(
             (entries) => {
               entries.forEach((entry) => {
@@ -172,61 +157,74 @@ const {
                 }
               });
             },
-            { rootMargin: '0px 0px -4% 0px', threshold: 0.04 }
+            { rootMargin: '0px 0px -8% 0px', threshold: 0.08 }
           );
           revealEls.forEach((el) => io.observe(el));
-          requestAnimationFrame(revealVisibleNow);
-          window.addEventListener('scroll', revealVisibleNow, { passive: true });
         }
 
-        // One-shot count-up numbers (transform/text only, respects reduced motion)
+        // Count-up numbers
         const countEls = document.querySelectorAll('[data-count]');
         const runCount = (el) => {
-          if (el.dataset.counted === '1') return;
           const target = Number(el.getAttribute('data-count')) || 0;
           const fmt = el.getAttribute('data-count-format');
           const suffix = el.getAttribute('data-count-suffix') || '';
           const render = (v) => (fmt === 'stars' ? formatStars(Math.round(v)) : String(Math.round(v))) + suffix;
           el.dataset.counted = '1';
-          if (reduceMotion) {
-            el.textContent = render(target);
-            return;
-          }
+          if (reduceMotion) { el.textContent = render(target); return; }
           const start = performance.now();
-          const dur = 900;
+          const dur = 1600;
           const tick = (now) => {
             const p = Math.min(1, (now - start) / dur);
-            const eased = 1 - Math.pow(1 - p, 3);
+            const eased = 1 - Math.pow(1 - p, 4);
             el.textContent = render(target * eased);
             if (p < 1) requestAnimationFrame(tick);
             else el.textContent = render(Number(el.getAttribute('data-count')) || target);
           };
           requestAnimationFrame(tick);
         };
-
         if ('IntersectionObserver' in window) {
-          const cio = new IntersectionObserver(
-            (entries) => {
-              entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                  runCount(entry.target);
-                  cio.unobserve(entry.target);
-                }
-              });
-            },
-            { threshold: 0.25 }
-          );
+          const cio = new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) { runCount(entry.target); cio.unobserve(entry.target); }
+            });
+          }, { threshold: 0.4 });
           countEls.forEach((el) => cio.observe(el));
         } else {
           countEls.forEach(runCount);
         }
+
+        if (reduceMotion || !finePointer) return;
+
+        // Hero collage parallax written directly to .collage-stage transform (no inherited CSS var thrashing)
+        const collage = document.querySelector('.collage');
+        const stage = collage ? collage.querySelector('.collage-stage') : null;
+        if (collage && stage) {
+          let raf = 0;
+          collage.addEventListener('pointermove', (e) => {
+            const rect = collage.getBoundingClientRect();
+            cancelAnimationFrame(raf);
+            raf = requestAnimationFrame(() => {
+              const px = ((e.clientX - rect.left) / rect.width - 0.5) * 2;
+              const py = ((e.clientY - rect.top) / rect.height - 0.5) * 2;
+              stage.style.transform = `rotateX(${(12 - py * 3.5).toFixed(2)}deg) rotateY(${(px * 5).toFixed(2)}deg)`;
+            });
+          });
+          collage.addEventListener('pointerleave', () => {
+            cancelAnimationFrame(raf);
+            stage.style.transform = '';
+          });
+        }
+      }
+
+      function syncThemeColor(isLight) {
+        const meta = document.getElementById('theme-color-meta');
+        if (meta) meta.setAttribute('content', isLight ? '#fafafa' : '#0b0d10');
       }
 
       document.addEventListener('DOMContentLoaded', () => {
         initMotion();
         const currentLang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
         applyLang(currentLang);
-        syncThemeColorMeta();
 
         const langBtn = document.getElementById('lang-toggle');
         if (langBtn) {
@@ -242,13 +240,13 @@ const {
           const syncThemeIcon = () => {
             const isLight = document.documentElement.classList.contains('light');
             themeBtn.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+            syncThemeColor(isLight);
             const sun = themeBtn.querySelector('[data-icon="sun"]');
             const moon = themeBtn.querySelector('[data-icon="moon"]');
             if (sun && moon) {
               sun.classList.toggle('hidden', !isLight);
               moon.classList.toggle('hidden', isLight);
             }
-            syncThemeColorMeta();
           };
           syncThemeIcon();
           themeBtn.addEventListener('click', () => {
@@ -280,16 +278,16 @@ const {
               const copyIcon = btn.querySelector('.copy-icon');
               const checkIcon = btn.querySelector('.check-icon');
               const lang = document.documentElement.dataset.lang === 'zh' ? 'zh' : 'en';
-              const copiedText = window.__VICANSO_I18N__?.[lang]?.btnCopied || 'Copied';
+              const copiedText = window.__VICANSO_I18N__?.[lang]?.btnCopied || 'Copied!';
               const copyText = window.__VICANSO_I18N__?.[lang]?.btnCopy || 'Copy';
 
-              btn.style.color = 'var(--accent-text)';
+              btn.classList.add('text-emerald-400', 'border-emerald-500/50');
               if (label) label.textContent = copiedText;
               if (copyIcon) copyIcon.classList.add('hidden');
               if (checkIcon) checkIcon.classList.remove('hidden');
 
               setTimeout(() => {
-                btn.style.color = '';
+                btn.classList.remove('text-emerald-400', 'border-emerald-500/50');
                 if (label) label.textContent = copyText;
                 if (copyIcon) copyIcon.classList.remove('hidden');
                 if (checkIcon) checkIcon.classList.add('hidden');

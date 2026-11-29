@@ -1,5 +1,4 @@
 ---
-import type { ImageMetadata } from 'astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
@@ -13,22 +12,22 @@ import ChartsPreview from '../components/ChartsPreview.astro';
 import TerminalMock from '../components/TerminalMock.astro';
 import { PROJECTS, INITIAL_STATS } from '../data/projects';
 
-const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/screenshots/*.png', { eager: true });
-const getShot = (name: string) => shots[`../assets/screenshots/${name}.png`]?.default;
+import zedisShot from '../assets/screenshots/zedis-1.png';
+import cyberapiShot from '../assets/screenshots/cyberapi-1.png';
+import zniffShot from '../assets/screenshots/zniff-1.png';
+import divingDarkShot from '../assets/screenshots/diving-2.png';
+import httpstatShot from '../assets/screenshots/httpstat-1.png';
 
 const desktopApps = PROJECTS.filter((p) => p.category === 'desktop');
 const infraProjects = PROJECTS.filter((p) => p.category === 'infra');
 const cliProjects = PROJECTS.filter((p) => p.category === 'cli');
 
-const desktopShots: Record<string, ImageMetadata | undefined> = {
-  zedis: getShot('zedis-1'),
-  cyberapi: getShot('cyberapi-1'),
-  zniff: getShot('zniff-1'),
-};
-
-const cliShots: Record<string, ImageMetadata | undefined> = {
-  'diving-rs': getShot('diving-2') || getShot('diving-1'),
-  httpstat: getShot('httpstat-1'),
+const screenshotMap = {
+  zedis: zedisShot,
+  cyberapi: cyberapiShot,
+  zniff: zniffShot,
+  diving: divingDarkShot,
+  httpstat: httpstatShot,
 };
 
 const counts = {
@@ -42,48 +41,41 @@ const counts = {
 <BaseLayout>
   <Header />
 
-  <main class="flex-1">
+  <main class="mx-auto w-full max-w-[1120px] flex-1 px-4 sm:px-6">
     <Hero />
 
     <WhyNative />
 
-    <!-- Selected Tools Board -->
-    <section class="site-frame mt-28 sm:mt-36 scroll-mt-16" id="apps" aria-labelledby="works-heading">
-      <div class="tile-surface p-6 sm:p-8 mb-10 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between" data-reveal>
-        <div>
-          <h2 id="works-heading" class="section-title" style="color: var(--text-primary);" data-i18n-key="worksTitle">
-            Seven open-source tools
-          </h2>
-          <p class="mt-3 max-w-[56ch] text-[17px] leading-relaxed" style="color: var(--text-secondary);" data-i18n-key="worksSub">
-            Filter by desktop applications, proxy infrastructure, or command-line instruments.
-          </p>
-        </div>
-        <div class="shrink-0">
+    <!-- Works -->
+    <section class="scroll-mt-24" id="apps">
+      <div class="mb-10 flex flex-col items-center text-center" data-reveal>
+        <div class="eyebrow" data-i18n-key="worksEyebrow">Selected work</div>
+        <h2 class="font-display text-gradient-fade mt-4 text-[34px] font-bold leading-[1.08] sm:text-[48px]" data-i18n-key="worksTitle">
+          Tools I build & maintain
+        </h2>
+        <div class="mt-8">
           <FilterBar counts={counts} />
         </div>
       </div>
 
-      <!-- Native Desktop Apps -->
-      <section data-category-section="desktop" class="mb-20">
+      <!-- 1. Native Desktop Apps -->
+      <section data-category-section="desktop" class="mb-16">
         <SectionHeading
-          markerColor="var(--accent)"
+          index="01"
+          dot="#f97316"
           titleKey="sectionDesktop"
           title="Native Desktop Apps"
           subKey="sectionDesktopSub"
-          sub="Built with Rust, GPUI, and NSH with zero Electron bloat."
+          sub="Built with Rust, GPUI & NSH — zero Electron bloat."
         />
-        <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {
             desktopApps.map((project, i) => (
-              <div
-                data-reveal
-                style={`--reveal-delay: ${(i % 2) * 70}ms;`}
-                class={`flex flex-col [&>article]:flex-1 ${project.featuredWide ? 'lg:col-span-2' : ''}`}
-              >
+              <div data-reveal style={`--reveal-delay: ${(i % 2) * 90}ms;`} class={`flex flex-col [&>article]:flex-1 ${project.featuredWide ? "lg:col-span-2" : ""}`}>
                 <AppCard
                   project={project}
                   stats={INITIAL_STATS[project.id]}
-                  screenshot={desktopShots[project.id]}
+                  screenshot={project.id === 'zedis' ? screenshotMap.zedis : project.id === 'cyberapi' ? screenshotMap.cyberapi : project.id === 'zniff' ? screenshotMap.zniff : undefined}
                 />
               </div>
             ))
@@ -91,39 +83,39 @@ const counts = {
         </div>
       </section>
 
-      <!-- Network Infrastructure -->
-      <section data-category-section="infra" class="mb-20">
+      <!-- 2. Network Infrastructure -->
+      <section data-category-section="infra" class="mb-16">
         <SectionHeading
-          markerColor="#38bdf8"
+          index="02"
+          dot="#f43f5e"
           titleKey="sectionInfra"
           title="Network Infrastructure"
           subKey="sectionInfraSub"
-          sub="Memory-safe proxying powered by Cloudflare Pingora."
+          sub="Battle-tested proxying on Cloudflare Pingora."
         />
-        <div class="space-y-3">
-          {
-            infraProjects.map((project) => (
-              <div data-reveal>
-                <PingapBanner project={project} stats={INITIAL_STATS[project.id]} />
-              </div>
-            ))
-          }
+        <div class="space-y-5">
+          {infraProjects.map((project) => (
+            <div data-reveal>
+              <PingapBanner project={project} stats={INITIAL_STATS[project.id]} />
+            </div>
+          ))}
         </div>
       </section>
 
-      <!-- CLI Tools & Libraries -->
+      <!-- 3. CLI Tools & Libraries -->
       <section data-category-section="cli" class="mb-6">
         <SectionHeading
-          markerColor="#22c55e"
+          index="03"
+          dot="#a855f7"
           titleKey="sectionCli"
-          title="CLI Tools and Libraries"
+          title="CLI Tools & Libraries"
           subKey="sectionCliSub"
-          sub="Sharp, single-binary instruments for the terminal."
+          sub="Sharp, single-binary tools for the terminal."
         />
-        <div class="grid grid-cols-1 gap-3 lg:grid-cols-2">
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
           {
             cliProjects.map((project, i) => {
-              const delay = `--reveal-delay: ${i === 0 ? 0 : i === 1 ? 70 : 120}ms;`;
+              const delay = `--reveal-delay: ${(i % 2) * 90}ms;`;
               if (project.id === 'charts-rs') {
                 return (
                   <div data-reveal style={delay} class="flex flex-col [&>article]:flex-1">
@@ -134,22 +126,13 @@ const counts = {
               if (project.id === 'diving-rs') {
                 return (
                   <div data-reveal style={delay} class="flex flex-col [&>article]:flex-1">
-                    <TerminalMock
-                      project={project}
-                      stats={INITIAL_STATS[project.id]}
-                      screenshot={cliShots['diving-rs']}
-                    />
+                    <TerminalMock project={project} stats={INITIAL_STATS[project.id]} screenshot={screenshotMap.diving} />
                   </div>
                 );
               }
               return (
-                <div data-reveal style={delay} class="flex flex-col [&>article]:flex-1 lg:col-span-2">
-                  <TerminalMock
-                    project={project}
-                    stats={INITIAL_STATS[project.id]}
-                    screenshot={cliShots[project.id]}
-                    wide={true}
-                  />
+                <div data-reveal class="flex flex-col [&>article]:flex-1 lg:col-span-2">
+                  <TerminalMock project={project} stats={INITIAL_STATS[project.id]} screenshot={screenshotMap.httpstat} wide={true} />
                 </div>
               );
             })
